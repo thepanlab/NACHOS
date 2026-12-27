@@ -103,7 +103,7 @@ def get_accuracies_and_stderr(true, pred):
     return accs, errs
 
 
-def total_output(accuracies, standard_error, output_path, output_file, round_to, is_outer):
+def total_output(accuracies, standard_error, output_path, output_file, round_to, is_outer, subject_list=None):
     """ Produces a table of accuracies and standard errors by config and fold
 
     Args:
@@ -112,20 +112,16 @@ def total_output(accuracies, standard_error, output_path, output_file, round_to,
         output_path (str): A string of the directory the output CSV should be written to.
         output_file (str): Name prefix of the output files.
         is_outer (bool): If the data is from the outer loop.
+        subject_list (list): Optional subject order for both axes.
     """
-    # Get names of columns and subjects
-    configs = list(accuracies['individual'].keys())
-    test_folds = list(accuracies['individual'][configs[0]].keys())
-    
-    # Extracting val_folds from the test fold values for accuracies
-    val_folds_set = set()
-    for dict_val_results in accuracies['individual'][configs[0]].values():
-        val_folds_set.update(list(dict_val_results.keys()))
-    
-    val_folds = list(val_folds_set)
-    test_folds.sort()
-    val_folds.sort()
-    
+    order = {}
+    for subject in subject_list or []:
+        order.setdefault(str(subject), len(order))
+
+    def fold_order(fold):
+        # Keep unlisted folds after the configured ones, in their usual order.
+        return order.get(fold, len(order)), fold
+
     # Get output path
     if is_outer:
         output_path = os.path.join(output_path, 'outer_loop')
@@ -135,7 +131,9 @@ def total_output(accuracies, standard_error, output_path, output_file, round_to,
         os.makedirs(output_path)
         
     # Create a table for each config
-    for config in configs:
+    for config, results in accuracies['individual'].items():
+        test_folds = sorted(results, key=fold_order)
+        val_folds = sorted(accuracies['column'][config], key=fold_order)
         df = pd.DataFrame(columns=val_folds+['avg_acc', 'stderr'])
         
         # For every test fold, add column values
@@ -188,7 +186,8 @@ def main(config=None):
     accuracies, stderr = get_accuracies_and_stderr(true, pred)
 
     # Graph results
-    total_output(accuracies, stderr, config['output_path'], config['output_filename'], config['round_to'], is_outer=config['is_outer'])
+    total_output(accuracies, stderr, config['output_path'], config['output_filename'],
+                 config['round_to'], is_outer=config['is_outer'], subject_list=config.get('subject_list'))
     print(colored("Finished writing the metric tables.", 'green'))
 
 
