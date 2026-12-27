@@ -379,12 +379,14 @@
                     "data_path": "[path]/data/",
                     "output_path": "[path]/metrics_output",
                     "output_filename": "metrics_table",
+                    "subject_list": ["e1", "e2", "e10"],
 
                     "round_to": 6,
                     "is_outer": true
                 }
             ```
             * ***data_path:*** The directory path of the data as a whole. This folder should contain the testing fold directories.
+            * ***subject_list*** (optional) sets the order of test rows and validation columns. You can copy this list from the training configuration. Only subjects present in the results are shown. Unlisted subjects follow in alphabetical order. Omit this key to keep the original alphabetical ordering.
             * ***output_path:*** The directory path to where the CSV file should be written. 
             * ***output_filename:*** This will result in a file named "*[name].csv*" 
             * ***round_to:*** This will allow the rounding of output values.
